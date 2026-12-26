@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
+import { sendWhatsAppWelcomeTemplate } from "./_lib/whatsappWelcome.js";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://fxmyoxstqguhogrrqgha.supabase.co";
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ4bXlveHN0cWd1aG9ncnJxZ2hhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5Njk3NzEsImV4cCI6MjEwNDU0NTc3MX0.ZcS5cnKJke7xypI74lNMAXlg3XtQHvH7dXqA86bysXU";
@@ -94,6 +95,12 @@ export async function handler(event) {
       { onConflict: "phone" }
     );
 
+    // Send automated WhatsApp welcome template (non-blocking, server-side only)
+    const whatsappResult = await sendWhatsAppWelcomeTemplate({
+      phone: cleanPhone,
+      name: customerName,
+    });
+
     return {
       statusCode: 200,
       headers,
@@ -101,6 +108,7 @@ export async function handler(event) {
         success: true,
         message: "Phone number verified successfully!",
         phone: `+91${cleanPhone}`,
+        whatsappSent: Boolean(whatsappResult?.sent),
       }),
     };
   } catch (error) {
