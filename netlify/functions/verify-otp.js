@@ -99,10 +99,13 @@ export async function handler(event) {
       customerPayload.name = customerName;
     }
 
-    await supabase.from("verified_customers").upsert(
+    const { error: upsertError } = await supabase.from("verified_customers").upsert(
       customerPayload,
       { onConflict: "phone" }
     );
+    if (upsertError) {
+      console.error("[Netlify verify-otp] verified_customers upsert error:", upsertError.code, upsertError.message);
+    }
 
     // Send automated WhatsApp welcome template (non-blocking, server-side only)
     const whatsappResult = await sendWhatsAppWelcomeTemplate({

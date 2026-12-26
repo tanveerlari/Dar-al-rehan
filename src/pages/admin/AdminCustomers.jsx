@@ -11,7 +11,7 @@ export function AdminCustomers() {
     const { data, error } = await supabase
       .from("verified_customers")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("last_verified_at", { ascending: false, nullsFirst: false });
 
     if (error) {
       console.warn("Error fetching verified customers:", error.message);
