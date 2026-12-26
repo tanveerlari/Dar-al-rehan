@@ -49,7 +49,16 @@ export async function handler(event) {
       .order("created_at", { ascending: false })
       .limit(1);
 
-    if (error || !records || records.length === 0) {
+    if (error) {
+      console.error("[Netlify verify-otp] DB read error:", error.code, error.message);
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({ success: false, message: "Server database error while verifying OTP." }),
+      };
+    }
+
+    if (!records || records.length === 0) {
       return {
         statusCode: 400,
         headers,

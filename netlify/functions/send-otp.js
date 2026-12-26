@@ -61,12 +61,28 @@ export async function handler(event) {
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
 
     // Store in DB
-    await supabase.from("otp_codes").delete().eq("phone", cleanPhone);
-    await supabase.from("otp_codes").insert({
+    const { error: deleteError } = await supabase.from("otp_codes").delete().eq("phone", cleanPhone);
+    if (deleteError) {
+      console.error("[Netlify send-otp] Failed clearing old OTP:", deleteError.code, deleteError.message);
+    }
+
+    const { error: insertError } = await supabase.from("otp_codes").insert({
       phone: cleanPhone,
       otp_hash: otpHash,
       expires_at: expiresAt,
     });
+
+    if (insertError) {
+      console.error("[Netlify send-otp] Failed storing OTP:", insertError.code, insertError.message);
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({
+          success: false,
+          message: "Could not initialize OTP session. Please check server database configuration.",
+        }),
+      };
+    }
 
     // Send SMS via Fast2SMS
     if (FAST2SMS_API_KEY) {
