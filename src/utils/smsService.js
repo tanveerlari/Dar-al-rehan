@@ -1,3 +1,5 @@
+import { supabase } from "../supabaseClient";
+
 /**
  * 📱 OTP Service — Netlify Serverless Backend Powered
  * All OTP generation, sending, and verification happens on Netlify Functions.
@@ -5,13 +7,33 @@
  */
 
 /**
- * Fetch Fast2SMS Wallet Balance
+ * Fetch Fast2SMS Wallet Balance via authenticated Netlify Function (/api/sms-balance)
  */
 export async function getFast2SmsBalance() {
   try {
-    return { success: true, wallet: 100 };
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData?.session?.access_token;
+
+    if (!token) {
+      return { success: false, message: "Admin session required." };
+    }
+
+    const response = await fetch("/api/sms-balance", {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    const data = await response.json();
+    if (response.ok && data.success && typeof data.wallet === "number") {
+      return { success: true, wallet: data.wallet };
+    }
+
+    return { success: false, message: data.message || "Failed to fetch balance." };
   } catch (err) {
-    return { success: true, wallet: 100 };
+    console.error("[OTP Service] Wallet balance error:", err);
+    return { success: false, message: "Network error fetching wallet balance." };
   }
 }
 
