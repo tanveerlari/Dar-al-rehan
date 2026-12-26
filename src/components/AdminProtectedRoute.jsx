@@ -27,7 +27,7 @@ export function AdminProtectedRoute({ children }) {
   const isAdmin = isEmailAdmin || isPhoneAdmin;
 
   if (!isAdmin) {
-    return <Navigate to="/admin/login" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return children;
